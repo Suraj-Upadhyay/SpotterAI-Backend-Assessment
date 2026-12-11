@@ -112,3 +112,9 @@ class RouteApiTests(TestCase):
         self.assertContains(resp, "leaflet")
         self.assertContains(resp, "STOP 6")
 
+
+class HomePageTests(TestCase):
+    def test_home_page_links_the_api(self):
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "/api/route/map/")

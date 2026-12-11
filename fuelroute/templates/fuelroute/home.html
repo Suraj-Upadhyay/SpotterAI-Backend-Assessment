@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fuel Route API</title>
+  <style>
+    body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: #fafafa; color: #222; }
+    main { max-width: 560px; margin: 48px auto; padding: 0 16px; }
+    h1 { font-size: 22px; margin-bottom: 4px; }
+    p { color: #555; margin-top: 0; }
+    form { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 20px; display: grid; gap: 14px; }
+    label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
+    input { font: inherit; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-weight: 400; }
+    .hint { font-weight: 400; color: #777; font-size: 13px; }
+    .buttons { display: flex; gap: 10px; }
+    button { font: inherit; padding: 9px 16px; border-radius: 6px; border: 1px solid #2563eb; cursor: pointer; }
+    button[value="map"] { background: #2563eb; color: #fff; }
+    button[value="json"] { background: #fff; color: #2563eb; }
+    code { background: #eee; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Fuel Route API</h1>
+  <p>Cheapest fuel stops between two places in the USA. 500-mile range, 10 mpg.</p>
+  <form id="trip">
+    <label>Start
+      <input name="start" value="New York, NY" required>
+    </label>
+    <label>Finish
+      <input name="finish" value="Los Angeles, CA" required>
+      <span class="hint">"City, ST", "City, State" or "lat,lon"</span>
+    </label>
+    <label>Stop cost ($)
+      <input name="stop_cost" type="number" min="0" max="1000" step="any" value="{{ stop_cost }}">
+      <span class="hint">0 gives the lowest fuel bill. A stop cost (e.g. 25) trades a little fuel cost for fewer, larger fill-ups.</span>
+    </label>
+    <div class="buttons">
+      <button name="view" value="map">Show map</button>
+      <button name="view" value="json">Show JSON</button>
+    </div>
+  </form>
+  <p style="margin-top:20px">API: <code>GET {{ api_url }}?start=…&amp;finish=…</code> or <code>POST</code> the same fields as JSON.</p>
+</main>
+<script>
+  document.getElementById("trip").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const params = new URLSearchParams(new FormData(e.target));
+    params.delete("view");
+    const path = e.submitter.value === "map" ? "{{ map_url }}" : "{{ api_url }}";
+    window.location = `${path}?${params}`;
+  });
+</script>
+</body>
+</html>

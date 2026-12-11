@@ -57,3 +57,11 @@ class RouteMapView(APIView):
             return error
         return render(request, "fuelroute/map.html", {"plan": data})
 
+
+def home(request):
+    """A form for trying the API in a browser."""
+    return render(request, "fuelroute/home.html", {
+        "stop_cost": f"{settings.STOP_COST_DOLLARS:g}",
+        "api_url": reverse("route"),
+        "map_url": reverse("route-map"),
+    })
