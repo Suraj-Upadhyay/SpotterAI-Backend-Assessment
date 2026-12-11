@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>{{ plan.start.label }} → {{ plan.finish.label }}: fuel plan</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; }
+    #map { position: absolute; inset: 0 360px 0 0; }
+    aside { position: absolute; top: 0; right: 0; bottom: 0; width: 360px; overflow-y: auto;
+            box-sizing: border-box; padding: 16px; background: #fafafa; border-left: 1px solid #ddd; }
+    h1 { font-size: 16px; margin: 0 0 4px; }
+    .total { font-size: 22px; font-weight: 600; margin: 12px 0 2px; }
+    .muted { color: #666; }
+    ol { padding-left: 20px; }
+    li { margin-bottom: 10px; }
+    @media (max-width: 700px) {
+      #map { inset: 0 0 45% 0; }
+      aside { top: 55%; width: 100%; border-left: 0; border-top: 1px solid #ddd; }
+    }
+  </style>
+</head>
+<body>
+<div id="map"></div>
+<aside>
+  <h1>{{ plan.start.label }} → {{ plan.finish.label }}</h1>
+  <div class="muted">{{ plan.route.distance_miles }} miles · {{ plan.route.duration_hours }} h driving</div>
+  <div class="total">${{ plan.summary.total_fuel_cost|floatformat:2 }}</div>
+  <div class="muted">{{ plan.summary.total_gallons }} gallons over {{ plan.summary.fuel_stops }} stop{{ plan.summary.fuel_stops|pluralize }}</div>
+  <ol>
+    {% for s in plan.fuel_stops %}
+    <li>
+      <strong>{{ s.station.name }}</strong><br>
+      {{ s.station.city }}, {{ s.station.state }} · mile {{ s.mile }}<br>
+      {{ s.gallons|floatformat:1 }} gal × ${{ s.price_per_gallon|floatformat:3 }} = <strong>${{ s.cost|floatformat:2 }}</strong>
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="muted">{% for a in plan.assumptions %}{{ a }} {% endfor %}</p>
+</aside>
+{{ plan|json_script:"plan" }}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const plan = JSON.parse(document.getElementById("plan").textContent);
+  const map = L.map("map");
+  // OpenStreetMap's own tile servers are volunteer-run and block apps like
+  // this one; Esri's street basemap needs no key.
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 19,
+    attribution: "Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors",
+  }).addTo(map);
+
+  const line = L.geoJSON(plan.route.geojson, { style: { color: "#2563eb", weight: 4 } }).addTo(map);
+  map.fitBounds(line.getBounds(), { padding: [20, 20] });
+
+  const pin = (color) => ({ radius: 8, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 });
+  L.circleMarker([plan.start.lat, plan.start.lon], pin("#16a34a")).addTo(map).bindPopup("Start: " + plan.start.label);
+  L.circleMarker([plan.finish.lat, plan.finish.lon], pin("#dc2626")).addTo(map).bindPopup("Finish: " + plan.finish.label);
+  for (const s of plan.fuel_stops) {
+    const text = document.createElement("div");
+    text.innerHTML = "<b></b><br><span></span>";
+    text.querySelector("b").textContent = `${s.stop}. ${s.station.name}`;
+    text.querySelector("span").textContent =
+      `${s.station.city}, ${s.station.state} · mile ${s.mile} · ${s.gallons.toFixed(1)} gal at $${s.price_per_gallon.toFixed(3)} = $${s.cost.toFixed(2)}`;
+    L.circleMarker([s.station.lat, s.station.lon], pin("#f59e0b")).addTo(map).bindPopup(text);
+  }
+</script>
+</body>
+</html>
